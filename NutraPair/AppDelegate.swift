@@ -13,8 +13,30 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        wipeKeychainOnFirstLaunch()
         return true
+    }
+
+    /// iOS preserves Keychain items after the app is uninstalled. UserDefaults does not.
+    /// So if a "first launch" flag is missing, we know this is a fresh install and clear
+    /// any leftover Keychain entries (Supabase session, etc.) from a previous install.
+    private func wipeKeychainOnFirstLaunch() {
+        let key = "NutraPair.hasLaunchedBefore"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+
+        let classes: [CFString] = [
+            kSecClassGenericPassword,
+            kSecClassInternetPassword,
+            kSecClassCertificate,
+            kSecClassKey,
+            kSecClassIdentity
+        ]
+        for itemClass in classes {
+            let spec: [String: Any] = [kSecClass as String: itemClass]
+            SecItemDelete(spec as CFDictionary)
+        }
+
+        UserDefaults.standard.set(true, forKey: key)
     }
 
     // MARK: UISceneSession Lifecycle
