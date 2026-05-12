@@ -2,16 +2,45 @@ import Foundation
 
 final class ProfileViewModel {
     private(set) var profile: Profile?
+    private(set) var history: [Date: Int] = [:]
+    private(set) var health: HealthSnapshot?
 
     var onChange: (() -> Void)?
     var onError: ((Error) -> Void)?
 
+    private let healthConnectedKey = "NutraPair.healthConnected"
+
     func load() {
         Task {
+            // Profile is required for the rest of the screen; health/history are best-effort.
+            async let profileTask = ProfileService.shared.fetchMyProfile()
+            async let historyTask = CompletionHistoryService.shared.fetchHistory(days: 90)
+
+            let alreadyConnected = UserDefaults.standard.bool(forKey: healthConnectedKey)
+            let healthSnapshot: HealthSnapshot? = alreadyConnected
+                ? (try? await HealthKitService.shared.fetchTodaySnapshot())
+                : nil
+
+            let fetchedProfile = (try? await profileTask) ?? nil
+            let fetchedHistory = (try? await historyTask) ?? [:]
+
+            await MainActor.run {
+                self.profile = fetchedProfile
+                self.history = fetchedHistory
+                self.health  = healthSnapshot
+                self.onChange?()
+            }
+        }
+    }
+
+    func connectHealth() {
+        Task {
             do {
-                let fetched = try await ProfileService.shared.fetchMyProfile()
+                try await HealthKitService.shared.requestAuthorization()
+                UserDefaults.standard.set(true, forKey: healthConnectedKey)
+                let snap = (try? await HealthKitService.shared.fetchTodaySnapshot())
                 await MainActor.run {
-                    self.profile = fetched
+                    self.health = snap ?? HealthSnapshot()
                     self.onChange?()
                 }
             } catch {
@@ -25,7 +54,6 @@ final class ProfileViewModel {
             do {
                 try await AuthService.shared.signOut()
                 ProfileService.shared.clearCache()
-                // AppCoordinator reroutes via .authStateDidChange.
             } catch {
                 await MainActor.run { self.onError?(error) }
             }

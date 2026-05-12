@@ -44,8 +44,32 @@ final class ProfileViewController: UIViewController {
         return label
     }()
 
+    private let friendCodeRow = FriendCodeRowView()
     private let streakCard = StatCardView(icon: "flame.fill", iconColor: Theme.flame, title: "Current streak", suffix: "days")
     private let completionsCard = StatCardView(icon: "checkmark.circle.fill", iconColor: Theme.accent, title: "Total completions", suffix: "checks")
+
+    private let heatmapHeader: UILabel = {
+        let label = UILabel()
+        label.text = "LAST 90 DAYS"
+        label.font = Theme.Font.eyebrow()
+        label.textColor = Theme.textSecondary
+        return label
+    }()
+    private let heatmapCard: UIView = {
+        let v = UIView()
+        v.applyCardStyle()
+        return v
+    }()
+    private let heatmapView = StreakHeatmapView()
+
+    private let activityHeader: UILabel = {
+        let label = UILabel()
+        label.text = "TODAY'S ACTIVITY"
+        label.font = Theme.Font.eyebrow()
+        label.textColor = Theme.textSecondary
+        return label
+    }()
+    private let healthCard = HealthSummaryCard()
 
     private let signOutButton: UIButton = {
         var config = UIButton.Configuration.plain()
@@ -88,6 +112,7 @@ final class ProfileViewController: UIViewController {
         bottomSpacer.heightAnchor.constraint(equalToConstant: 30).isActive = true
         gradientView.contentStack.addArrangedSubview(bottomSpacer)
 
+        scrollView.contentInsetAdjustmentBehavior = .never
         scrollView.translatesAutoresizingMaskIntoConstraints = false
         scrollContent.translatesAutoresizingMaskIntoConstraints = false
         gradientView.translatesAutoresizingMaskIntoConstraints = false
@@ -97,9 +122,25 @@ final class ProfileViewController: UIViewController {
         view.addSubview(scrollView)
         scrollView.addSubview(scrollContent)
         scrollContent.addSubview(gradientView)
+        scrollContent.addSubview(friendCodeRow)
         scrollContent.addSubview(streakCard)
         scrollContent.addSubview(completionsCard)
+        scrollContent.addSubview(heatmapHeader)
+        scrollContent.addSubview(heatmapCard)
+        scrollContent.addSubview(activityHeader)
+        scrollContent.addSubview(healthCard)
         scrollContent.addSubview(signOutButton)
+        friendCodeRow.translatesAutoresizingMaskIntoConstraints = false
+        friendCodeRow.onCopy = { [weak self] in self?.copyFriendCode() }
+
+        heatmapHeader.translatesAutoresizingMaskIntoConstraints = false
+        heatmapCard.translatesAutoresizingMaskIntoConstraints = false
+        heatmapView.translatesAutoresizingMaskIntoConstraints = false
+        heatmapCard.addSubview(heatmapView)
+
+        activityHeader.translatesAutoresizingMaskIntoConstraints = false
+        healthCard.translatesAutoresizingMaskIntoConstraints = false
+        healthCard.onConnect = { [weak self] in self?.viewModel.connectHealth() }
 
         NSLayoutConstraint.activate([
             avatarBackground.widthAnchor.constraint(equalToConstant: 100),
@@ -122,7 +163,11 @@ final class ProfileViewController: UIViewController {
             gradientView.leadingAnchor.constraint(equalTo: scrollContent.leadingAnchor),
             gradientView.trailingAnchor.constraint(equalTo: scrollContent.trailingAnchor),
 
-            streakCard.topAnchor.constraint(equalTo: gradientView.bottomAnchor, constant: Theme.Spacing.l),
+            friendCodeRow.topAnchor.constraint(equalTo: gradientView.bottomAnchor, constant: Theme.Spacing.l),
+            friendCodeRow.leadingAnchor.constraint(equalTo: scrollContent.leadingAnchor, constant: Theme.Spacing.m),
+            friendCodeRow.trailingAnchor.constraint(equalTo: scrollContent.trailingAnchor, constant: -Theme.Spacing.m),
+
+            streakCard.topAnchor.constraint(equalTo: friendCodeRow.bottomAnchor, constant: Theme.Spacing.m),
             streakCard.leadingAnchor.constraint(equalTo: scrollContent.leadingAnchor, constant: Theme.Spacing.m),
             streakCard.trailingAnchor.constraint(equalTo: scrollContent.trailingAnchor, constant: -Theme.Spacing.m),
 
@@ -130,7 +175,26 @@ final class ProfileViewController: UIViewController {
             completionsCard.leadingAnchor.constraint(equalTo: scrollContent.leadingAnchor, constant: Theme.Spacing.m),
             completionsCard.trailingAnchor.constraint(equalTo: scrollContent.trailingAnchor, constant: -Theme.Spacing.m),
 
-            signOutButton.topAnchor.constraint(equalTo: completionsCard.bottomAnchor, constant: Theme.Spacing.xl),
+            heatmapHeader.topAnchor.constraint(equalTo: completionsCard.bottomAnchor, constant: Theme.Spacing.l),
+            heatmapHeader.leadingAnchor.constraint(equalTo: scrollContent.leadingAnchor, constant: Theme.Spacing.l),
+
+            heatmapCard.topAnchor.constraint(equalTo: heatmapHeader.bottomAnchor, constant: Theme.Spacing.s),
+            heatmapCard.leadingAnchor.constraint(equalTo: scrollContent.leadingAnchor, constant: Theme.Spacing.m),
+            heatmapCard.trailingAnchor.constraint(equalTo: scrollContent.trailingAnchor, constant: -Theme.Spacing.m),
+
+            heatmapView.topAnchor.constraint(equalTo: heatmapCard.topAnchor, constant: Theme.Spacing.m),
+            heatmapView.bottomAnchor.constraint(equalTo: heatmapCard.bottomAnchor, constant: -Theme.Spacing.m),
+            heatmapView.leadingAnchor.constraint(equalTo: heatmapCard.leadingAnchor, constant: Theme.Spacing.m),
+            heatmapView.trailingAnchor.constraint(equalTo: heatmapCard.trailingAnchor, constant: -Theme.Spacing.m),
+
+            activityHeader.topAnchor.constraint(equalTo: heatmapCard.bottomAnchor, constant: Theme.Spacing.l),
+            activityHeader.leadingAnchor.constraint(equalTo: scrollContent.leadingAnchor, constant: Theme.Spacing.l),
+
+            healthCard.topAnchor.constraint(equalTo: activityHeader.bottomAnchor, constant: Theme.Spacing.s),
+            healthCard.leadingAnchor.constraint(equalTo: scrollContent.leadingAnchor, constant: Theme.Spacing.m),
+            healthCard.trailingAnchor.constraint(equalTo: scrollContent.trailingAnchor, constant: -Theme.Spacing.m),
+
+            signOutButton.topAnchor.constraint(equalTo: healthCard.bottomAnchor, constant: Theme.Spacing.xl),
             signOutButton.centerXAnchor.constraint(equalTo: scrollContent.centerXAnchor),
             signOutButton.bottomAnchor.constraint(lessThanOrEqualTo: scrollContent.bottomAnchor, constant: -Theme.Spacing.l)
         ])
@@ -155,8 +219,17 @@ final class ProfileViewController: UIViewController {
         let streak = profile?.currentStreak ?? 0
         subtitleLabel.text = streak == 0 ? "Keep going — your streak starts today." :
             (streak == 1 ? "1 day streak 🔥" : "\(streak) day streak 🔥")
+        friendCodeRow.configure(code: profile?.friendCode ?? "—")
         streakCard.setValue(streak)
         completionsCard.setValue(profile?.totalCompletions ?? 0)
+        heatmapView.configure(history: viewModel.history)
+        healthCard.configure(snapshot: viewModel.health)
+    }
+
+    private func copyFriendCode() {
+        guard let code = viewModel.profile?.friendCode else { return }
+        UIPasteboard.general.string = code
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
 
     @objc private func signOutTapped() {
@@ -167,6 +240,67 @@ final class ProfileViewController: UIViewController {
         alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
         present(alert, animated: true)
     }
+}
+
+private final class FriendCodeRowView: UIView {
+    private let titleLabel: UILabel = {
+        let label = UILabel()
+        label.text = "YOUR FRIEND CODE"
+        label.font = Theme.Font.eyebrow()
+        label.textColor = Theme.textSecondary
+        return label
+    }()
+    private let codeLabel: UILabel = {
+        let label = UILabel()
+        label.font = .monospacedSystemFont(ofSize: 22, weight: .bold)
+        label.textColor = Theme.textPrimary
+        return label
+    }()
+    private let copyButton: UIButton = {
+        var config = UIButton.Configuration.tinted()
+        config.baseForegroundColor = Theme.accent
+        config.baseBackgroundColor = Theme.accent
+        var attr = AttributedString("Copy")
+        attr.font = Theme.Font.bodyEmphasis()
+        config.attributedTitle = attr
+        config.image = UIImage(systemName: "doc.on.doc.fill",
+                               withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold))
+        config.imagePadding = 4
+        config.cornerStyle = .capsule
+        config.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12)
+        return UIButton(configuration: config)
+    }()
+
+    var onCopy: (() -> Void)?
+
+    init() {
+        super.init(frame: .zero)
+        applyCardStyle()
+
+        let textStack = UIStackView(arrangedSubviews: [titleLabel, codeLabel])
+        textStack.axis = .vertical
+        textStack.spacing = 2
+        textStack.alignment = .leading
+
+        let row = UIStackView(arrangedSubviews: [textStack, UIView(), copyButton])
+        row.axis = .horizontal
+        row.alignment = .center
+        row.spacing = Theme.Spacing.m
+        row.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(row)
+        NSLayoutConstraint.activate([
+            row.topAnchor.constraint(equalTo: topAnchor, constant: 14),
+            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -14),
+            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Theme.Spacing.m),
+            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Theme.Spacing.m)
+        ])
+
+        copyButton.addAction(UIAction { [weak self] _ in self?.onCopy?() }, for: .touchUpInside)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    func configure(code: String) { codeLabel.text = code }
 }
 
 private final class StatCardView: UIView {

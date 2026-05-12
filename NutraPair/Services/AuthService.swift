@@ -1,5 +1,6 @@
 import Foundation
 import Supabase
+import Auth
 import AuthenticationServices
 
 final class AuthService {
@@ -12,6 +13,7 @@ final class AuthService {
     private init() {}
 
     var userId: UUID? { currentSession?.user.id }
+    var userEmail: String? { currentSession?.user.email }
     var isSignedIn: Bool { currentSession != nil }
 
     func bootstrap() async {

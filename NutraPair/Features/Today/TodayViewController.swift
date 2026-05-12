@@ -17,6 +17,8 @@ final class TodayViewController: UIViewController {
         let label = UILabel()
         label.font = Theme.Font.display()
         label.textColor = Theme.textPrimary
+        label.numberOfLines = 2
+        label.lineBreakMode = .byWordWrapping
         return label
     }()
     private let avatarBadge: UILabel = {
@@ -159,6 +161,7 @@ final class TodayViewController: UIViewController {
         ])
 
         // Scroll setup
+        scrollView.contentInsetAdjustmentBehavior = .never
         scrollView.refreshControl = refreshControl
         refreshControl.tintColor = Theme.accent
         refreshControl.addTarget(self, action: #selector(handleRefresh), for: .valueChanged)

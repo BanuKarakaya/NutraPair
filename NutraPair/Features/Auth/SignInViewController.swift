@@ -109,7 +109,7 @@ final class SignInViewController: UIViewController {
     private func bindViewModel() {
         viewModel.onResult = { [weak self] result in
             switch result {
-            case .needsOnboarding, .ready:
+            case .ready:
                 break // AppCoordinator reroutes via .authStateDidChange / .profileDidChange.
             case .failure(let error):
                 self?.presentError(error)
@@ -180,7 +180,12 @@ extension SignInViewController: ASAuthorizationControllerDelegate {
                                  userInfo: [NSLocalizedDescriptionKey: "Could not read Apple credential."]))
             return
         }
-        viewModel.handleAppleCredential(idToken: idToken, rawNonce: nonce)
+        viewModel.handleAppleCredential(
+            idToken: idToken,
+            rawNonce: nonce,
+            appleFullName: credential.fullName,
+            appleEmail: credential.email
+        )
     }
 
     func authorizationController(controller: ASAuthorizationController,

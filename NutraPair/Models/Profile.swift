@@ -8,6 +8,7 @@ struct Profile: Codable, Identifiable, Equatable {
     var lastStreakDay: String?
     var totalCompletions: Int
     var timezone: String
+    var friendCode: String
     let createdAt: String
 
     enum CodingKeys: String, CodingKey {
@@ -18,6 +19,7 @@ struct Profile: Codable, Identifiable, Equatable {
         case lastStreakDay = "last_streak_day"
         case totalCompletions = "total_completions"
         case timezone
+        case friendCode = "friend_code"
         case createdAt = "created_at"
     }
 }

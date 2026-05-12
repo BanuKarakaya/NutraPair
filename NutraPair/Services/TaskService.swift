@@ -5,12 +5,12 @@ final class TaskService {
     static let shared = TaskService()
     private init() {}
 
-    func fetchTasks(includeArchived: Bool = false) async throws -> [HabitTask] {
-        guard let uid = AuthService.shared.userId else { return [] }
+    func fetchTasks(forUserId userId: UUID? = nil, includeArchived: Bool = false) async throws -> [HabitTask] {
+        guard let targetId = userId ?? AuthService.shared.userId else { return [] }
         var query = SupabaseService.shared.client
             .from("tasks")
             .select()
-            .eq("user_id", value: uid)
+            .eq("user_id", value: targetId)
         if !includeArchived {
             query = query.eq("is_archived", value: false)
         }
@@ -79,13 +79,13 @@ final class TaskService {
             .execute()
     }
 
-    func fetchCompletions(for date: Date) async throws -> [TaskCompletion] {
-        guard let uid = AuthService.shared.userId else { return [] }
+    func fetchCompletions(for date: Date, userId: UUID? = nil) async throws -> [TaskCompletion] {
+        guard let targetId = userId ?? AuthService.shared.userId else { return [] }
         let dateString = DateProvider.localDateString(date)
         let rows: [TaskCompletion] = try await SupabaseService.shared.client
             .from("task_completions")
             .select()
-            .eq("user_id", value: uid)
+            .eq("user_id", value: targetId)
             .eq("local_date", value: dateString)
             .execute()
             .value

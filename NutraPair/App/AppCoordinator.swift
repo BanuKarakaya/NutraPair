@@ -23,7 +23,17 @@ final class AppCoordinator {
         Task {
             await AuthService.shared.bootstrap()
             if AuthService.shared.isSignedIn {
-                _ = try? await ProfileService.shared.fetchMyProfile()
+                if let existing = try? await ProfileService.shared.fetchMyProfile() {
+                    _ = existing
+                } else {
+                    // Signed in but no profile (e.g. server-side row deleted). Auto-create.
+                    let email = AuthService.shared.userEmail
+                    let name = SignInViewModel.deriveDisplayName(from: nil, email: email)
+                    _ = try? await ProfileService.shared.createProfile(
+                        displayName: name,
+                        timezone: TimeZone.current.identifier
+                    )
+                }
             }
             await MainActor.run { self.route() }
         }
@@ -38,8 +48,6 @@ final class AppCoordinator {
         let next: UIViewController
         if !AuthService.shared.isSignedIn {
             next = SignInViewController()
-        } else if ProfileService.shared.cachedProfile == nil {
-            next = OnboardingViewController()
         } else {
             next = makeMainTabBar()
         }
@@ -70,13 +78,18 @@ final class AppCoordinator {
                                          image: UIImage(systemName: "list.bullet.rectangle"),
                                          selectedImage: UIImage(systemName: "list.bullet.rectangle.fill"))
 
+        let friends = UINavigationController(rootViewController: FriendsListViewController())
+        friends.tabBarItem = UITabBarItem(title: "Friends",
+                                           image: UIImage(systemName: "person.2"),
+                                           selectedImage: UIImage(systemName: "person.2.fill"))
+
         let profile = UINavigationController(rootViewController: ProfileViewController())
         profile.tabBarItem = UITabBarItem(title: "Profile",
                                            image: UIImage(systemName: "person.crop.circle"),
                                            selectedImage: UIImage(systemName: "person.crop.circle.fill"))
 
         let tabBar = UITabBarController()
-        tabBar.viewControllers = [today, tasks, profile]
+        tabBar.viewControllers = [today, tasks, friends, profile]
 
         let appearance = UITabBarAppearance()
         appearance.configureWithDefaultBackground()

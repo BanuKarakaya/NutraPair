@@ -18,11 +18,15 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     /// iOS preserves Keychain items after the app is uninstalled. UserDefaults does not.
-    /// So if a "first launch" flag is missing, we know this is a fresh install and clear
-    /// any leftover Keychain entries (Supabase session, etc.) from a previous install.
+    /// So if a "first launch" flag is missing, we know this is a fresh install and:
+    ///   1. clear any leftover Keychain entries (stale Supabase session, etc.)
+    ///   2. mark "reset data on next sign-in" so the next sign-in wipes the user's
+    ///      server-side rows. Apple Sign In is deterministic, so the same Apple ID maps
+    ///      to the same Supabase user — without this, reinstalling would surface the
+    ///      previous data again.
     private func wipeKeychainOnFirstLaunch() {
-        let key = "NutraPair.hasLaunchedBefore"
-        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        let firstLaunchKey = "NutraPair.hasLaunchedBefore"
+        guard !UserDefaults.standard.bool(forKey: firstLaunchKey) else { return }
 
         let classes: [CFString] = [
             kSecClassGenericPassword,
@@ -36,7 +40,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             SecItemDelete(spec as CFDictionary)
         }
 
-        UserDefaults.standard.set(true, forKey: key)
+        UserDefaults.standard.set(true, forKey: firstLaunchKey)
+        UserDefaults.standard.set(true, forKey: "NutraPair.resetDataOnNextSignIn")
     }
 
     // MARK: UISceneSession Lifecycle
