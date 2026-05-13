@@ -36,12 +36,32 @@ final class ProfileViewController: UIViewController {
         return label
     }()
 
-    private let subtitleLabel: UILabel = {
+    private let streakInfoLabel: UILabel = {
         let label = UILabel()
         label.font = Theme.Font.body()
         label.textColor = Theme.textSecondary
-        label.textAlignment = .center
         return label
+    }()
+    private let dotSeparatorLabel: UILabel = {
+        let label = UILabel()
+        label.font = Theme.Font.body()
+        label.textColor = Theme.textTertiary
+        label.text = "·"
+        return label
+    }()
+    private let friendsInfoLabel: UILabel = {
+        let label = UILabel()
+        label.font = Theme.Font.body()
+        label.textColor = Theme.textSecondary
+        label.isUserInteractionEnabled = true
+        return label
+    }()
+    private lazy var subtitleStack: UIStackView = {
+        let stack = UIStackView(arrangedSubviews: [streakInfoLabel, dotSeparatorLabel, friendsInfoLabel])
+        stack.axis = .horizontal
+        stack.spacing = 6
+        stack.alignment = .center
+        return stack
     }()
 
     private let friendCodeRow = FriendCodeRowView()
@@ -101,7 +121,10 @@ final class ProfileViewController: UIViewController {
     private func setupLayout() {
         avatarBackground.addSubview(avatarLabel)
 
-        let headerStack = UIStackView(arrangedSubviews: [avatarBackground, nameLabel, subtitleLabel])
+        let tapFriends = UITapGestureRecognizer(target: self, action: #selector(openFriendsTab))
+        friendsInfoLabel.addGestureRecognizer(tapFriends)
+
+        let headerStack = UIStackView(arrangedSubviews: [avatarBackground, nameLabel, subtitleStack])
         headerStack.axis = .vertical
         headerStack.alignment = .center
         headerStack.spacing = Theme.Spacing.s
@@ -217,8 +240,9 @@ final class ProfileViewController: UIViewController {
         let initial = profile?.displayName.first.map { String($0).uppercased() } ?? "?"
         avatarLabel.text = initial
         let streak = profile?.currentStreak ?? 0
-        subtitleLabel.text = streak == 0 ? "Keep going — your streak starts today." :
-            (streak == 1 ? "1 day streak 🔥" : "\(streak) day streak 🔥")
+        let friends = viewModel.friendCount
+        streakInfoLabel.text = "🔥 \(streak) day streak"
+        friendsInfoLabel.text = "👥 \(friends) friend\(friends == 1 ? "" : "s")"
         friendCodeRow.configure(code: profile?.friendCode ?? "—")
         streakCard.setValue(streak)
         completionsCard.setValue(profile?.totalCompletions ?? 0)
@@ -230,6 +254,12 @@ final class ProfileViewController: UIViewController {
         guard let code = viewModel.profile?.friendCode else { return }
         UIPasteboard.general.string = code
         UINotificationFeedbackGenerator().notificationOccurred(.success)
+    }
+
+    @objc private func openFriendsTab() {
+        // Friends tab is index 2 (Today, Tasks, Friends, Profile).
+        UISelectionFeedbackGenerator().selectionChanged()
+        tabBarController?.selectedIndex = 2
     }
 
     @objc private func signOutTapped() {

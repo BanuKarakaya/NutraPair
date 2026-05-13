@@ -74,7 +74,7 @@ final class AppCoordinator {
                                          selectedImage: UIImage(systemName: "sparkles"))
 
         let tasks = UINavigationController(rootViewController: TasksListViewController())
-        tasks.tabBarItem = UITabBarItem(title: "Habits",
+        tasks.tabBarItem = UITabBarItem(title: "Tasks",
                                          image: UIImage(systemName: "list.bullet.rectangle"),
                                          selectedImage: UIImage(systemName: "list.bullet.rectangle.fill"))
 

@@ -14,6 +14,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         wipeKeychainOnFirstLaunch()
+        // TEMPORARY: 2-second delay so the launch screen is visible long enough to verify.
+        // Remove this line once you confirm the flame icon shows on launch.
+        Thread.sleep(forTimeInterval: 2.0)
         return true
     }
 

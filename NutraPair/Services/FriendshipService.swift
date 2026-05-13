@@ -87,6 +87,18 @@ final class FriendshipService {
                                 outgoing: outgoing)
     }
 
+    /// Lightweight count of accepted friends. Used by the Profile stat card.
+    func fetchAcceptedFriendCount() async throws -> Int {
+        guard AuthService.shared.userId != nil else { return 0 }
+        let rows: [Friendship] = try await SupabaseService.shared.client
+            .from("friendships")
+            .select()
+            .eq("status", value: "accepted")
+            .execute()
+            .value
+        return rows.count
+    }
+
     /// Returns (completedToday, scheduledToday) per user id.
     private func fetchTodayProgress(forUserIds ids: [UUID]) async throws -> [UUID: (Int, Int)] {
         guard !ids.isEmpty else { return [:] }
