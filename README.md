@@ -5,6 +5,7 @@ NutraPair is a social nutrition and fitness tracking app that helps users build 
 ## Features
 
 - 🍎 Track daily calorie intake
+- 📸 AI-Powered Meal Recognition
 - 🔥 Monitor calories burned
 - 👣 Sync step count with Apple Health
 - 📊 View nutrition and activity progress
